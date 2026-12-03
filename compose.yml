@@ -1,0 +1,29 @@
+# Development services. The API and web app run on your machine for fast reloads;
+# only the database and the test mailbox run in Docker for now.
+services:
+  db:
+    image: postgres:17
+    container_name: ora_di_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ora_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-ora_di}
+    ports:
+      - "127.0.0.1:5432:5432"   # reachable from this computer only, not from the network
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ora_di_mailpit
+    ports:
+      - "127.0.0.1:8025:8025"   # web inbox: http://localhost:8025
+      - "127.0.0.1:1025:1025"   # SMTP port the API will send alerts to
+
+volumes:
+  db_data:

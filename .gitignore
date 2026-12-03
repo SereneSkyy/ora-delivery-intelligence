@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Secrets and local settings (never commit these)
+.env
+
+# Data we download (large, and not ours to re-publish)
+data/repos/
+data/models/
+
+# Node (used from Step 9)
+node_modules/
+dist/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local Python environments and tool caches
+venv/
+**/venv/
+.tox/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
