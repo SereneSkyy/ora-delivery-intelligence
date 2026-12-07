@@ -1,3 +1,14 @@
-fastapi>=0.115,<1.0
-uvicorn[standard]>=0.30
-pydantic-settings>=2.4
+# Direct dependencies pinned to the versions the test suite passed on (Python 3.12).
+# Update deliberately: change a version, run `pytest` and `pip-audit`, then commit.
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+pydantic-settings==2.16.4
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.9
+argon2-cffi==25.1.0
+PyJWT==2.15.1
+numpy==2.5.5
+scikit-learn==1.9.1
+shap==0.54.1
+joblib==1.6.0
