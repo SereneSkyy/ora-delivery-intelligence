@@ -1,15 +1,30 @@
-# Development services. The API and web app run on your machine for fast reloads;
-# only the database and the test mailbox run in Docker for now.
+# Ora Delivery Intelligence: the complete local stack.
+#
+#   db       PostgreSQL. Only reachable from this computer.
+#   migrate  One-shot job, runs as the database OWNER: applies migrations and (re)creates the
+#            least-privilege account the API uses. It exits when done.
+#   api      FastAPI + dashboard, connects as the restricted account (rows only, no schema
+#            changes, append-only audit log).
+#   mailpit  Test mailbox for alert e-mails.
+#   caddy    HTTPS entry point at https://localhost.
+
+x-api-image: &api-image
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: ora-delivery-intelligence-api:local
+
+x-owner-db-url: &owner-db-url postgresql+psycopg://${POSTGRES_USER:-ora}:${POSTGRES_PASSWORD:-ora_dev_password}@db:5432/${POSTGRES_DB:-ora_di}
+
 services:
   db:
-    image: postgres:17
-    container_name: ora_di_db
+    image: postgres:17.12-alpine3.24
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ora}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ora_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-ora_di}
     ports:
-      - "127.0.0.1:5432:5432"   # reachable from this computer only, not from the network
+      - "127.0.0.1:${DB_PORT:-5432}:5432"   # reachable from this computer only
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,13 +32,85 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  migrate:
+    <<: *api-image
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see README step 2)}
+      PSEUDONYM_KEY: ${PSEUDONYM_KEY:?Set PSEUDONYM_KEY in .env (see README step 2)}
+      DATABASE_URL: *owner-db-url
+      APP_DB_USER: ${APP_DB_USER:-ora_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env (see README step 2)}
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-365}
+      REVOKED_TOKEN_RETENTION_DAYS: ${REVOKED_TOKEN_RETENTION_DAYS:-30}
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli provision-db-role"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *api-image
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see README step 2)}
+      PSEUDONYM_KEY: ${PSEUDONYM_KEY:?Set PSEUDONYM_KEY in .env (see README step 2)}
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-ora_app}:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB:-ora_di}
+      CORS_ORIGINS: https://localhost,https://127.0.0.1
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      ALERT_SENDER: ${ALERT_SENDER:-ora-di@localhost}
+      ALERT_RECIPIENT: ${ALERT_RECIPIENT:-demo@example.com}
+      MAILBOX_URL: ${MAILBOX_URL:-http://localhost:8025}
+      DATA_REPOS_DIR: /app/data/repos
+      DATA_MODELS_DIR: /app/data/models
+      MODEL_ARTIFACTS_TO_KEEP: ${MODEL_ARTIFACTS_TO_KEEP:-3}
+      CAPACITY_HOURS_PER_DAY: ${CAPACITY_HOURS_PER_DAY:-6}
+      LOGIN_ATTEMPTS_PER_WINDOW: ${LOGIN_ATTEMPTS_PER_WINDOW:-10}
+      LOGIN_WINDOW_SECONDS: ${LOGIN_WINDOW_SECONDS:-300}
+      REVOKED_TOKEN_RETENTION_DAYS: ${REVOKED_TOKEN_RETENTION_DAYS:-30}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    expose:
+      - "8000"
+    volumes:
+      - ./data/repos:/app/data/repos:ro
+      - models_data:/app/data/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
 
   mailpit:
-    image: axllent/mailpit:latest
-    container_name: ora_di_mailpit
+    image: ghcr.io/axllent/mailpit:v1.34.1
     ports:
-      - "127.0.0.1:8025:8025"   # web inbox: http://localhost:8025
-      - "127.0.0.1:1025:1025"   # SMTP port the API will send alerts to
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"   # web inbox: http://localhost:8025
+      - "127.0.0.1:${SMTP_PORT_HOST:-1025}:1025" # SMTP port the API sends alerts to
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    ports:
+      - "127.0.0.1:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   db_data:
+  caddy_data:
+  caddy_config:
+  models_data:
