@@ -21,12 +21,25 @@ dist/
 .vscode/
 .idea/
 .DS_Store
-
-# Local Python environments and tool caches
 venv/
 **/venv/
+**/.venv/
 .tox/
 .mypy_cache/
-.pytest_cache/
-.ruff_cache/
+**/.pytest_cache/
+**/.ruff_cache/
 
+# Task exports downloaded for testing
+data/*.csv
+
+# Test and coverage output
+.coverage
+coverage.xml
+htmlcov/
+test-results/
+
+# Personal coursework documents (kept locally, not part of the product)
+coursework/
+
+# Claude Code local settings and session files
+.claude/

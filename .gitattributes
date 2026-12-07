@@ -1,0 +1,4 @@
+# Keep LF endings so shell scripts and configs work inside the Linux containers.
+* text=auto eol=lf
+*.png binary
+*.svg text eol=lf
