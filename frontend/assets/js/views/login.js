@@ -3,12 +3,28 @@
 
 import { post } from "../api.js";
 import { html, mount } from "../dom.js";
+import { icon } from "../icons.js";
 
 export function renderLogin(root, { message = "", onSignedIn }) {
   root.className = "app-shell";
   mount(
     root,
-    html`<section class="login-card" aria-labelledby="login-title">
+    html`<div class="login-page">
+    <aside class="login-hero" aria-hidden="true">
+      <div class="brand"><div class="brand-mark">O<span>·</span></div><span>Ora Delivery Intelligence</span></div>
+      <div class="hero-copy">
+        <h2>Spot knowledge gaps and late work early.</h2>
+        <p>Privacy-aware planning signals for software teams, with a plain-language reason behind every score.</p>
+        <ul class="hero-features">
+          <li><span class="hero-icon">${icon("modules")}</span><span><strong>Knowledge hotspots</strong>Modules that rest on too few people.</span></li>
+          <li><span class="hero-icon">${icon("tasks")}</span><span><strong>At-risk tasks</strong>Open work likely to overrun its estimate or due date.</span></li>
+          <li><span class="hero-icon">${icon("simulator")}</span><span><strong>Leaver scenarios</strong>What changes if a contributor moves on, and who can take over.</span></li>
+        </ul>
+      </div>
+      <p class="hero-foot">Team planning signals, not individual performance ratings.</p>
+    </aside>
+    <div class="login-panel">
+    <section class="login-card" aria-labelledby="login-title">
       <div class="brand-mark" aria-hidden="true">O<span>·</span></div>
       <p class="eyebrow">Software delivery insights</p>
       <h1 id="login-title">See delivery risks before they slow you down.</h1>
@@ -19,9 +35,11 @@ export function renderLogin(root, { message = "", onSignedIn }) {
         <button class="button primary wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
         <p class="form-error" role="alert">${message}</p>
       </form>
-      <div class="privacy-note"><span class="shield" aria-hidden="true">◇</span>
+      <div class="privacy-note"><span class="shield" aria-hidden="true">${icon("shield")}</span>
         <span>People appear only as private codes. Source code and developer names are never collected.</span></div>
-    </section>`,
+    </section>
+    </div>
+    </div>`,
   );
   const form = root.querySelector("#login-form");
   const error = form.querySelector(".form-error");

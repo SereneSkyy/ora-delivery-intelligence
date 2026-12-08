@@ -1,6 +1,7 @@
 // The signed-in frame: sidebar navigation, project picker, data-source badge and sign-out.
 
 import { html, roleLabel } from "../dom.js";
+import { icon } from "../icons.js";
 import { href } from "../router.js";
 import { currentProject, isAdmin, state } from "../state.js";
 
@@ -30,14 +31,14 @@ export function layout(pages, route) {
   return html`
     <a class="skip-link" href="#page-content">Skip to content</a>
     <aside class="sidebar">
-      <div class="brand"><div class="brand-mark" aria-hidden="true">O<span>·</span></div><span>Ora Delivery Intelligence</span></div>
+      <div class="brand"><div class="brand-mark" aria-hidden="true">O<span>·</span></div><span>Ora Delivery Intelligence<small>Delivery risk insights</small></span></div>
       <p class="sidebar-label">Workspace</p>
       <nav class="nav-list" aria-label="Main navigation">
         ${visible.map(
           (page) => html`<a class="nav-button ${page.id === active.id ? "active" : ""}"
               ${page.id === active.id ? html`aria-current="page"` : ""}
               href="${href(page.id, { projectId: state.projectId })}">
-              <span aria-hidden="true">${page.icon}</span><span>${page.title}</span></a>`,
+              <span class="nav-icon" aria-hidden="true">${icon(page.id) || page.icon}</span><span>${page.title}</span></a>`,
         )}
       </nav>
       <div class="sidebar-bottom">
@@ -48,7 +49,7 @@ export function layout(pages, route) {
             <div class="user-role">${roleLabel(state.user?.role)}</div>
           </div>
         </div>
-        <button class="button signout" type="button" data-action="logout">Sign out</button>
+        <button class="button signout" type="button" data-action="logout">${icon("logout")}Sign out</button>
         <p class="version">v${state.meta?.version || ""}</p>
       </div>
     </aside>
