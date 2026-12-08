@@ -119,3 +119,17 @@ export function errorState(message) {
 export function term(text, explanation) {
   return html`<abbr class="term" title="${explanation}" tabindex="0">${text}</abbr>`;
 }
+
+/** A collapsed "how to read this page" explanation: the detail stays one click away. */
+export function hint(body, summary = "How to read this page") {
+  return html`<details class="hint"><summary><span class="hint-i" aria-hidden="true">i</span>${summary}</summary>
+    <div class="hint-body">${body}</div></details>`;
+}
+
+/** A thin bar split into coloured parts: [{ value, tone, label }]. */
+export function segments(parts) {
+  const total = parts.reduce((sum, part) => sum + Math.max(0, part.value), 0) || 1;
+  return html`<div class="seg" role="img" aria-label="${parts.map((p) => `${p.label}: ${p.value}`).join(", ")}">${parts.map(
+    (p) => html`<span class="seg-part ${p.tone}" data-width="${(100 * Math.max(0, p.value)) / total}" title="${p.label}: ${p.value}"></span>`,
+  )}</div>`;
+}

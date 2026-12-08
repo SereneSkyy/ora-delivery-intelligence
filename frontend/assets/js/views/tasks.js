@@ -2,7 +2,7 @@
 
 import { get } from "../api.js";
 import { barList, bindDrawer, drawer } from "../components.js";
-import { dateOnly, dateTime, emptyState, hours, html, levelBadge, pct, plural, share, term } from "../dom.js";
+import { dateOnly, dateTime, emptyState, hint, hours, html, levelBadge, pct, plural, share, term } from "../dom.js";
 import { href } from "../router.js";
 
 let showAll = false;
@@ -75,7 +75,7 @@ function taskDrawer(task, projectId) {
 export const tasksView = {
   id: "tasks",
   title: "At-risk tasks",
-  subtitle: "Open work that may take longer than estimated or miss its due date, with the reasons.",
+  subtitle: "Open work that may overrun its estimate or miss its due date.",
   icon: "◷",
   needsProject: true,
   async render({ projectId, param }) {
@@ -83,7 +83,7 @@ export const tasksView = {
       get(`/projects/${projectId}/tasks/at-risk${showAll ? "?include_low=true" : ""}`),
       param ? get(`/projects/${projectId}/tasks/${param}`) : Promise.resolve(null),
     ]);
-    return html`<div class="notice">Scores combine estimate size, task type and the knowledge risk of the task’s module. Tasks that are likely to miss their due date are listed too, whatever their risk score. Click a task to see why it was flagged, how much work is left, and who could help.</div>
+    return html`${hint(html`<p>Scores combine estimate size, task type and the knowledge risk of the task’s module. Tasks that are likely to miss their due date are listed too, whatever their risk score.</p><p>Click a task to see why it was flagged, how much work is left, and who could help. Hover a risk score to see the simple baseline it is compared with.</p>`)}
       <section class="card table-card">
         <div class="table-tools">
           <label class="check"><input type="checkbox" id="show-all" ${showAll ? "checked" : ""} /> Include low-risk open tasks</label>
@@ -91,21 +91,20 @@ export const tasksView = {
         </div>
         <div class="table-scroll"><table>
           <caption class="visually-hidden">Open tasks by overrun risk</caption>
-          <thead><tr><th scope="col">Task</th><th scope="col">Module</th><th scope="col">Overrun risk</th><th scope="col">Estimate</th><th scope="col">Predicted effort</th><th scope="col">Work left</th><th scope="col">Due</th><th scope="col">Schedule</th><th scope="col">Main reason</th></tr></thead>
+          <thead><tr><th scope="col">Task</th><th scope="col">Module</th><th scope="col">Overrun risk</th><th scope="col">Estimate</th><th scope="col">Predicted effort</th><th scope="col">Work left</th><th scope="col">Due</th><th scope="col">Schedule</th></tr></thead>
           <tbody>${tasks.length
             ? tasks.map(
                 (t) => html`<tr>
-                  <th scope="row"><a href="${href("tasks", { param: t.id, projectId })}">${t.key} · ${t.title}</a>${t.is_demo ? html`<div class="metric-foot">Synthetic demo task</div>` : ""}</th>
+                  <th scope="row"><a href="${href("tasks", { param: t.id, projectId })}"><span class="task-key">${t.key}</span>${t.title}</a></th>
                   <td>${t.module}</td>
-                  <td>${levelBadge(t.risk_level, pct(t.probability))} ${sourceBadge(t)}<div class="metric-foot">Baseline ${pct(t.baseline_probability)}</div></td>
+                  <td title="Simple baseline: ${pct(t.baseline_probability)}">${levelBadge(t.risk_level, pct(t.probability))} ${sourceBadge(t)}</td>
                   <td>${hours(t.estimate_hours)}</td>
                   <td>${t.predicted_effort_hours === null ? "—" : hours(t.predicted_effort_hours)}</td>
                   <td>${hours(t.schedule?.remaining_hours)}</td>
                   <td>${t.due_at ? dateOnly(t.due_at) : "—"}</td>
-                  <td>${scheduleBadge(t.schedule)}</td>
-                  <td class="reason-list">${t.reasons[0] || ""}</td></tr>`,
+                  <td title="${t.reasons[0] || ""}">${scheduleBadge(t.schedule)}</td></tr>`,
               )
-            : html`<tr><td colspan="9">${emptyState("No open tasks need review.", showAll ? "There are no open tasks." : "Tick “Include low-risk open tasks” to see everything.")}</td></tr>`}
+            : html`<tr><td colspan="8">${emptyState("No open tasks need review.", showAll ? "There are no open tasks." : "Tick “Include low-risk open tasks” to see everything.")}</td></tr>`}
           </tbody></table></div>
       </section>
       ${selected ? taskDrawer(selected, projectId) : ""}`;

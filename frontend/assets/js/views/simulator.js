@@ -1,13 +1,13 @@
 // Leaver simulator: "what if this contributor's knowledge were no longer available?"
 
 import { get, post } from "../api.js";
-import { announce, emptyState, html, mount, pct, plural } from "../dom.js";
+import { announce, emptyState, hint, html, mount, pct, plural } from "../dom.js";
 
 function results(data) {
   const s = data.summary;
   return html`<div class="grid metric-grid three">
       <article class="card"><div class="metric-label">Modules affected</div><div class="metric-value">${s.modules_affected}</div></article>
-      <article class="card ${s.orphaned_modules ? "alert" : ""}"><div class="metric-label">Left with nobody</div><div class="metric-value">${s.orphaned_modules}</div><div class="metric-foot">No remaining contributor has worked on these</div></article>
+      <article class="card ${s.orphaned_modules ? "alert" : ""}"><div class="metric-label">Left with nobody</div><div class="metric-value">${s.orphaned_modules}</div></article>
       <article class="card"><div class="metric-label">Left with one person</div><div class="metric-value">${s.single_holder_modules}</div></article>
     </div>
     <div class="table-scroll"><table>
@@ -20,22 +20,22 @@ function results(data) {
           <td>${item.orphaned ? html`<strong class="delta-up">Orphaned</strong>` : pct(item.after.risk_score)}</td>
           <td class="${item.risk_change > 0 ? "delta-up" : "delta-down"}">${item.risk_change > 0 ? "+" : ""}${item.risk_change} points</td>
           <td>${item.orphaned ? "nobody" : item.after.bus_factor || "—"}</td>
-          <td>${item.next_holder ? html`<span class="pill">${item.next_holder}</span>` : html`<span class="metric-foot">Nobody yet: plan a handover</span>`}</td></tr>`,
+          <td>${item.next_holder ? html`<span class="pill">${item.next_holder}</span>` : html`<span class="handover-none">Plan a handover</span>`}</td></tr>`,
       )}</tbody></table></div>
-    <p class="footer-note">The handover lead is the remaining contributor with the most recent activity in that module.</p>`;
+`;
 }
 
 export const simulatorView = {
   id: "simulator",
   title: "Leaver simulator",
-  subtitle: "Explore how losing one contributor’s knowledge would affect each module.",
+  subtitle: "What happens to each module if one contributor’s knowledge is gone.",
   icon: "↗",
   needsProject: true,
   async render({ projectId, param }) {
     const people = await get(`/projects/${projectId}/contributors`);
     if (!people.length) return html`<div class="card">${emptyState("No contributor history yet.", "Import Git history for this project first.")}</div>`;
     const chosen = people.some((p) => p.code === param) ? param : people[0].code;
-    return html`<div class="notice">A hypothetical scenario: it removes one contributor code’s activity from the calculation. It does not predict that anyone will leave and does not rate individuals. Each run is recorded in the audit log.</div>
+    return html`${hint(html`<p>A hypothetical scenario: it removes one contributor code’s activity from the calculation. It does not predict that anyone will leave and does not rate individuals. Each run is recorded in the audit log.</p><p>“Left with nobody” means no remaining contributor has worked on the module. The suggested handover lead is the remaining contributor with the most recent activity there.</p>`)}
       <section class="card">
         <form id="simulator-form" class="toolbar">
           <label class="field-label">Contributor code

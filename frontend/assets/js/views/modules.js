@@ -2,7 +2,7 @@
 
 import { get } from "../api.js";
 import { bindDrawer, barList, drawer, heatMap } from "../components.js";
-import { emptyState, html, levelBadge, levelFor, pct, plural, riskBar, share, term } from "../dom.js";
+import { emptyState, hint, html, levelBadge, levelFor, pct, plural, riskBar, share, term } from "../dom.js";
 import { href } from "../router.js";
 
 const PRIORITY_HELP =
@@ -53,7 +53,7 @@ function moduleDrawer(module, projectId) {
 export const modulesView = {
   id: "modules",
   title: "Modules",
-  subtitle: "Where project knowledge is concentrated, weighted by how much work each area carries.",
+  subtitle: "Where knowledge is concentrated, ranked by how much work each area carries.",
   icon: "▦",
   needsProject: true,
   async render({ projectId, param }) {
@@ -64,7 +64,8 @@ export const modulesView = {
     const byName = Object.fromEntries(modules.map((m) => [m.name, m]));
     const selected = param ? modules.find((m) => m.id === param) : null;
     const sorted = modules.slice().sort((a, b) => b.priority - a.priority || b.risk_score - a.risk_score);
-    return html`<div class="notice">A module is a folder of the code base. Its ${term("knowledge risk", "0–100: 65% from how few people cover the module, 35% from how concentrated their shares are")} is high when a few contributors account for most recent activity. One person owning a small, quiet module is normal, so modules are ranked by ${term("priority", PRIORITY_HELP)}: concentration that matters because the module carries real work. Click a module for details.</div>
+    return html`${hint(html`<p>A module is a folder of the code base. Its ${term("knowledge risk", "0–100: 65% from how few people cover the module, 35% from how concentrated their shares are")} is high when a few contributors account for most recent activity. One person owning a small, quiet module is normal, so modules are ranked by ${term("priority", PRIORITY_HELP)}: concentration that matters because the module carries real work. Click a module for details.</p>
+        <p>Activity is recency-weighted: a commit counts half as much after a year. Share of work counts each commit once per module it changes.</p>`, "How risk is measured")}
       ${trend.modules.length
         ? html`<section class="card"><div class="section-head"><h2 class="section-title">Risk over the last 12 months</h2><span class="section-note">Highest-priority modules first</span></div>
             ${heatMap(trend, { linkFor: (name) => href("modules", { param: byName[name]?.id || "", projectId }) })}</section>`
@@ -76,23 +77,21 @@ export const modulesView = {
         </div>
         <div class="table-scroll"><table>
           <caption class="visually-hidden">Modules by priority</caption>
-          <thead><tr><th scope="col">Module</th><th scope="col">Priority</th><th scope="col">Knowledge risk</th><th scope="col">Share of work</th><th scope="col">People needed</th><th scope="col">Lead contributors</th><th scope="col">In plain words</th><th scope="col">Level</th></tr></thead>
+          <thead><tr><th scope="col">Module</th><th scope="col">Priority</th><th scope="col">Knowledge risk</th><th scope="col">Share of work</th><th scope="col">People needed</th><th scope="col">Lead contributors</th><th scope="col">Level</th></tr></thead>
           <tbody>${sorted.length
             ? sorted.map(
                 (m) => html`<tr data-name="${m.name.toLowerCase()}">
-                  <th scope="row"><a href="${href("modules", { param: m.id, projectId })}">${m.name}</a></th>
+                  <th scope="row"><a href="${href("modules", { param: m.id, projectId })}" title="${m.summary}">${m.name}</a></th>
                   <td class="bar-cell">${riskBar(m.priority, `${m.name}: priority ${Math.round(m.priority)} of 100`)}<span class="score">${pct(m.priority)}</span></td>
                   <td>${pct(m.risk_score)}</td>
                   <td>${share(m.work_share)}</td>
                   <td>${m.bus_factor || "—"}</td>
                   <td>${m.holders.length ? m.holders.slice(0, 3).map((code) => html`<span class="pill">${code}</span> `) : "—"}</td>
-                  <td class="reason-list">${m.summary}</td>
                   <td>${moduleLevel(m)}</td></tr>`,
               )
-            : html`<tr><td colspan="8">${emptyState("No modules yet.", "Import a local Git repository to begin.")}</td></tr>`}
+            : html`<tr><td colspan="7">${emptyState("No modules yet.", "Import a local Git repository to begin.")}</td></tr>`}
           </tbody></table></div>
       </section>
-      <p class="footer-note">Activity is recency-weighted: a commit counts half as much after a year. Share of work counts each commit once per module it changes.</p>
       ${selected ? moduleDrawer(selected, projectId) : ""}`;
   },
   bind(root, { projectId, param }) {

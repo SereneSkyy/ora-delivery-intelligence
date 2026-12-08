@@ -2,7 +2,7 @@
 
 import { get } from "../api.js";
 import { barList, confusion } from "../components.js";
-import { dateOnly, dateTime, html, pct, term } from "../dom.js";
+import { dateOnly, dateTime, hint, html, pct, term } from "../dom.js";
 
 const MEASURES = [
   ["precision", "Precision", "Of the tasks flagged, the share that really overran."],
@@ -52,7 +52,7 @@ function modelCard(card, data) {
 export const evaluationView = {
   id: "evaluation",
   title: "Model evaluation",
-  subtitle: "How well the scores would have predicted later outcomes, compared with simple alternatives.",
+  subtitle: "How well the scores predicted later outcomes, against simple alternatives.",
   icon: "⌁",
   needsProject: true,
   async render({ projectId }) {
@@ -64,12 +64,11 @@ export const evaluationView = {
     const decision = data.decision
       ? html`<div class="notice ${data.decision.use_model ? "" : "warn"}" role="status"><strong>${data.decision.use_model ? "The model is in use." : "The model is not used for scoring."}</strong> ${data.decision.reason}</div>`
       : "";
-    return html`<div class="notice"><strong>${data.trained ? "Gradient boosting with SHAP explanations." : "Rule-based score."}</strong> ${intro} An overrun means logged hours exceeded the estimate.</div>
+    return html`${hint(html`<p><strong>${data.trained ? "Gradient boosting with SHAP explanations." : "Rule-based score."}</strong> ${intro} An overrun means logged hours exceeded the estimate.</p><p>Precision, recall and F1 count a task as flagged at 50% or more. Hover a measure for its meaning.</p>${data.note ? html`<p>${data.note}</p>` : ""}`)}
       ${decision}
       <div class="grid two-col">
         <section class="card"><div class="section-head"><h2 class="section-title">Score comparison</h2><span class="badge">${data.sample_count} held-out tasks</span></div>
           ${comparisonTable(data)}
-          <p class="metric-foot">Precision, recall and F1 count a task as flagged at 50% or more. Hover a measure for its meaning.</p>
           ${rolling
             ? html`<p class="notice">Repeated over ${rolling.folds.length} later time windows, ROC-AUC was ${rolling.model_roc_auc.mean} ± ${rolling.model_roc_auc.sd} for the model and ${rolling.baseline_roc_auc.mean} ± ${rolling.baseline_roc_auc.sd} for the baseline.</p>`
             : ""}
@@ -88,7 +87,6 @@ export const evaluationView = {
               ${confusion(data.baseline?.confusion, "Simple baseline")}
             </div></section>`
         : ""}
-      ${modelCard(data.model_card, data)}
-      <p class="footer-note">${data.note}</p>`;
+      ${modelCard(data.model_card, data)}`;
   },
 };
